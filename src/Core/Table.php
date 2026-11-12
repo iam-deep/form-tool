@@ -98,7 +98,7 @@ class Table
     {
         $this->isButtonInit = true;
 
-        $buttons = Arr::wrap($buttons);
+        $buttons = array_filter(Arr::wrap($buttons));
         $this->primaryButtonName = $primaryButtonName;
 
         $this->crudButtons = [];
