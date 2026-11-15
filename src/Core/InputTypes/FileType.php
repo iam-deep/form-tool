@@ -7,6 +7,7 @@ use Deep\FormTool\Core\InputTypes\Common\InputType;
 use Deep\FormTool\Support\FileManager;
 use Deep\FormTool\Support\ImageCache;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class FileType extends BaseInputType
 {
@@ -290,7 +291,13 @@ class FileType extends BaseInputType
         $newFile = $newData->{$this->dbField} ?? null;
 
         if ($oldFile != $newFile && is_string($oldFile)) {
-            FileManager::deleteFile($oldFile, $this->getDisk());
+            $disk = $this->getDisk();
+            if (DB::transactionLevel() > 0) {
+                // The saved record can still roll back in an enclosing transaction.
+                DB::afterCommit(static fn () => FileManager::deleteFile($oldFile, $disk));
+            } else {
+                FileManager::deleteFile($oldFile, $disk);
+            }
         }
     }
 
