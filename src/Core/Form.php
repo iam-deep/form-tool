@@ -405,7 +405,7 @@ class Form
 
         $tableData->totalColumns = ++$totalCols;
 
-        Doc::addJs('template["'.$keyName.'"]=`'.$template.'`', $keyName);
+        Doc::addJs('template['.json_encode($keyName).']='.json_encode($template, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).';', $keyName);
 
         $data['table'] = $tableData;
 

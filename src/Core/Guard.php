@@ -31,15 +31,28 @@ class Guard
      **/
     public static function init(Request $request, ?Closure $next = null, ?string $permissions = null, ?string $route = null)
     {
+        self::initializePermissions($request, $permissions, $route);
+
+        if (self::$isEnable) {
+            $response = self::$instance->doCheck($request);
+            if ($response !== true) {
+                return $response;
+            }
+        }
+
+        if ($next) {
+            return $next($request);
+        }
+    }
+
+    /** Load permission helpers without enforcing the current route or action. */
+    public static function initializePermissions(Request $request, ?string $permissions = null, ?string $route = null): void
+    {
         if (! isset(self::$instance)) {
             self::$instance = new Guard();
         }
 
         if (! self::$isEnable) {
-            if ($next) {
-                return $next($request);
-            }
-
             return;
         }
 
@@ -65,13 +78,9 @@ class Guard
 
         self::$instance->permissions = \json_decode($permissions);
 
-        $response = self::$instance->doCheck($request);
-        if ($response !== true) {
-            return $response;
-        }
-
-        if ($next) {
-            return $next($request);
+        foreach (self::$guardTypes as $type) {
+            $property = 'has'.ucfirst($type);
+            self::$instance->{$property} = isset(self::$instance->permissions->{self::$instance->route}->{$type});
         }
     }
 
