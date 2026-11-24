@@ -378,9 +378,9 @@ JS;
         $value = old($this->dbField);
         if ($value === null) {
             $value = $this->value;
-            if ($this->isMultiple && ! $this->isSaveAt()) {
-                $value = $this->normalizeMultipleValue($this->value);
-            }
+        }
+        if ($this->isMultiple && ! $this->isSaveAt()) {
+            $value = $this->normalizeMultipleValue($value);
         }
 
         // This is needed for depend value
