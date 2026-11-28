@@ -2,7 +2,7 @@
 
 @if ($section !== 'settings' && $configuration->perPageEnabled())
     {{-- Request-only page size; the saved default is updated only by the Listing Settings form below. --}}
-    <form method="GET" action="{{ url()->current() }}" class="mb-0">
+    <form method="GET" action="{{ $listUrl }}" class="mb-0">
         @foreach (request()->except(['page', 'per_page']) as $key => $value)
             @if (is_scalar($value))
                 <input type="hidden" name="{{ $key }}" value="{{ $value }}">

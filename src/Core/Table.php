@@ -247,6 +247,7 @@ class Table
         return view('form-tool::list.configuration', [
             'configuration' => $this->listConfiguration,
             'perPage' => $this->listConfiguration->perPage($this->request),
+            'listUrl' => createUrl($this->resource->route),
             'section' => $section,
         ]);
     }
