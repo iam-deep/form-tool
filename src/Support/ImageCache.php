@@ -113,7 +113,7 @@ class ImageCache
             fclose($destination);
             $source = $destination = null;
 
-            $image = Image::make($temporaryPath);
+            $image = Image::make($temporaryPath)->orientate();
             if ($operation === 'fit') {
                 $image->fit(self::$width, self::$height);
             } else {
