@@ -3,6 +3,7 @@
 namespace Deep\FormTool\Core;
 
 use Closure;
+use Deep\FormTool\Core\InputTypes\BaseDateTimeType;
 use Deep\FormTool\Core\InputTypes\Common\InputType;
 use Deep\FormTool\Core\InputTypes\Common\ISaveable;
 use Deep\FormTool\Core\InputTypes\Common\IVisibilityController;
@@ -424,6 +425,7 @@ class Form
         $rowData->isOrderable = $model->isOrderable();
         $rowData->hidden = '';
         $rowData->columns = '';
+        $errors = session('errors');
 
         foreach ($model->getGroups() as $groupName => $group) {
             $columns = [];
@@ -440,7 +442,22 @@ class Form
                     if ($field->getType() == InputType::HIDDEN) {
                         $rowData->hidden .= $field->getHTMLMultiple($key, $index, $oldValue);
                     } else {
-                        $columns[] = $field->getHTMLMultiple($key, $index, $oldValue);
+                        $html = $field->getHTMLMultiple($key, $index, $oldValue);
+                        if ($errors && is_numeric($index)) {
+                            $errorKey = str_replace(['[', ']'], ['.', ''], $key).'.'.$index.'.'.$field->getDbField();
+                            $messages = array_unique(Arr::flatten(array_merge(
+                                $errors->get($errorKey), $errors->get($errorKey.'.*')
+                            )));
+                            if ($messages) {
+                                $html = '<div class="has-error">'.$html;
+                                foreach ($messages as $message) {
+                                    $html .= '<div class="text-danger small mt-1" role="alert">'.e($message).'</div>';
+                                }
+                                $html .= '</div>';
+                            }
+                        }
+
+                        $columns[] = $html;
                     }
                 }
             }
@@ -961,11 +978,32 @@ class Form
         ]]);
     }
 
+    public function getValidationAttributes(): array
+    {
+        $attributes = [];
+        foreach ($this->bluePrint->getInputList() as $input) {
+            if ($input instanceof BluePrint) {
+                $attributes[$input->getKey()] = $input->label;
+                foreach ($input->getInputList() as $subInput) {
+                    $field = $input->getKey().'.*.'.$subInput->getDbField();
+                    $label = $input->label.', row :position: '.$subInput->getLabel();
+                    $attributes[$field] = $label;
+                    $attributes[$field.'.*'] = $label;
+                }
+            } else {
+                $attributes[$input->getDbField()] = $input->getLabel();
+            }
+        }
+
+        return $attributes;
+    }
+
     public function validate()
     {
         $validationType = $this->formStatus == FormStatus::UPDATE ? 'update' : 'store';
 
-        $rules = $messages = $labels = $merge = [];
+        $rules = $messages = $merge = [];
+        $labels = $this->getValidationAttributes();
         foreach ($this->bluePrint->getInputList() as $input) {
             if ($input instanceof BluePrint) {
                 if ($this->isRestoreValidation) {
@@ -976,21 +1014,18 @@ class Form
                 } else {
                     $rules[$input->getKey()] = 'nullable|array';
                 }
-                $labels[$input->getKey()] = $input->label;
 
                 // This need to call recursively later
-                // For now we will only apply validation for numeric fields
+                // Apply full rules for numeric and date/time fields.
                 foreach ($input->getInputList() as $subInput) {
-                    if ($subInput->getType() == InputType::NUMBER) {
+                    if ($subInput->getType() == InputType::NUMBER || $subInput instanceof BaseDateTimeType) {
                         $rules[$input->getKey().'.*.'.$subInput->getDbField()] = $subInput->getValidations($validationType);
-                        $labels[$input->getKey().'.*.'.$subInput->getDbField()] = '<b>'.$input->label.'</b>: "'.$subInput->getLabel().'"';
 
                         $messages = array_merge($messages, $subInput->getValidationMessages());
                     } else {
                         // for other fields, we are only checking required validation for now
                         if ($subInput->isRequired()) {
                             $rules[$input->getKey().'.*.'.$subInput->getDbField()] = 'required';
-                            $labels[$input->getKey().'.*.'.$subInput->getDbField()] = '<b>'.$input->label.'</b>: "'.$subInput->getLabel().'"';
 
                             $messages = array_merge($messages, $subInput->getValidationMessages());
                         }
@@ -1014,7 +1049,6 @@ class Form
 
             $messages = array_merge($messages, $input->getValidationMessages());
 
-            $labels[$input->getDbField()] = $input->getLabel();
         }
 
         if ($merge) {
