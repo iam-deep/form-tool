@@ -1050,7 +1050,6 @@ class Form
             }
 
             $messages = array_merge($messages, $input->getValidationMessages());
-
         }
 
         if ($merge) {
