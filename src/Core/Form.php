@@ -297,6 +297,8 @@ class Form
 
     private function getMultipleTable($model)
     {
+        Doc::addCss(file_get_contents(__DIR__.'/../views/form/styles/multiple.css'), 'form-tool-multiple');
+
         $key = $model->getFullKey();
         $keyName = \str_replace(['[', ']'], '-', $key);
 

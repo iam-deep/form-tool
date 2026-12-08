@@ -1,0 +1,23 @@
+.table-multiple {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.table-multiple > thead > tr > th:last-child {
+    width: 70px;
+}
+
+.table-multiple > thead > tr > th,
+.table-multiple > tbody > tr > td {
+    overflow-wrap: anywhere;
+}
+
+.table-multiple input,
+.table-multiple select,
+.table-multiple textarea,
+.table-multiple .chosen-container,
+.table-multiple .virtual-select,
+.table-multiple .vscomp-wrapper {
+    min-width: 0;
+    max-width: 100%;
+}
